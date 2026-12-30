@@ -209,7 +209,7 @@ class Waterfall():
                 val_min = np.nanmin(vals)
         
         # get the colors for each colormap, scaling by color fractions
-        cmaps = [colormaps.get_cmap(cmap) for cmap in cmaps]
+        cmaps = [plt.get_cmap(cmap) for cmap in cmaps]
         color_fracs = self._scale_color(vals, val_min, val_max, log_color) 
         colors = np.empty((self._results.size, 4))
         for i in range(nspec):
@@ -263,7 +263,7 @@ class Waterfall():
                 val_min = np.nanmin(vals)
         
         # get the color map, calculate color fraction, and map to rgb(a)
-        cmap = colormaps.get_cmap(cmap)
+        cmap = plt.get_cmap(cmap)
         color_fracs = self._scale_color(vals, val_min, val_max, log_color)        
         colors = cmap(color_fracs, alpha=1.0)
         
