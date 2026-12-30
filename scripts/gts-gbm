@@ -49,6 +49,7 @@ from gdt.core.background.unbinned import NaivePoisson
 from gdt.missions.fermi.time import Time
 from gdt.missions.fermi.gbm.saa import GbmSaa
 from gdt.missions.fermi.gbm.tte import GbmTte
+from gdt.missions.fermi.gbm.trigdat import Trigdat
 from gdt.missions.fermi.gbm.poshist import GbmPosHist
 from gdt.missions.fermi.gbm.detectors import GbmDetectors
 from gdt.missions.fermi.gbm.localization import GbmHealPix
@@ -65,8 +66,9 @@ from gts.core.results import Results, calculate_top_snr, calculate_pe_variables,
 from gts.core.filters import remove_pe, remove_dur_spec, downselect
 from gts.core.upper_limits import upper_limit_table
 from gts.core.configuration import InstrumentConfiguration, SearchConfiguration
-from gts.missions.fermi.gbm.utils import GetData, GetGbmLocalization 
+from gts.missions.fermi.gbm.utils import GetGbmLocalization
 from gts.missions.fermi.gbm.response import GbmResponse
+from gts.missions.fermi.gbm.data import get_data
 
 progress_args = (TextColumn("[progress.description]{task.description}"), TaskProgressColumn(), TimeRemainingColumn(elapsed_when_finished=True))
 
@@ -116,7 +118,8 @@ def main():
     }
     ul_config = search_config.settings.get("upper_limits", None)
 
-    trigtime, tte_files, poshist_file = GetData(trigger, gbm_config, data_path.joinpath("fermi-gbm"), args.protocol)
+    trigtime, tte_files, pos_files = get_data(
+        trigger, search_config.settings['data_range'], gbm_config, data_path.joinpath("fermi-gbm"), args.protocol)
 
     print("Preparing data...")
 
@@ -124,16 +127,26 @@ def main():
         task = progress.add_task("  Opening TTE", total=len(gbm_config['detectors']))
 
         tte_data = []
-        for i, det_config in enumerate(gbm_config['detectors'].values()):
-            tte = update_tte_trigtime(GbmTte.open(tte_files[i]), trigtime.fermi)
+        for det, det_config in gbm_config['detectors'].items():
+            paths = tte_files[det]
+            tte = GbmTte.open(paths[0]) if len(paths) == 1 else \
+                GbmTte.merge([GbmTte.open(path) for path in paths], force_unique=False)
+            tte = update_tte_trigtime(tte, trigtime.fermi)
             tte = tte.rebin_energy(rebin_by_edge_index, np.array(det_config['channel_edges']))
             tte_data.append(tte)
             progress.update(task, advance=1)
         ttes = DataCollection.from_list(tte_data, names=gbm_config['detector_names'])
 
-    print("  Opening poshist")
-    poshist = GbmPosHist.open(poshist_file)
-    spacecraft_frames = poshist.get_spacecraft_frame()
+    print("  Opening spacecraft position history")
+
+    if "trigdat" in pos_files[0].name:
+        spacecraft_frames = Trigdat.open(pos_files[-1]).poshist()
+    else:
+        if len(pos_files) > 2:
+            raise ValueError("Cannot merge >2 GbmPosHist files. Please reduce search range.")
+        poshist = GbmPosHist.open(pos_files[0]) if len(pos_files) == 1 else \
+            GbmPosHist.merge(*[GbmPosHist.open(path) for path in pos_files])
+        spacecraft_frames = poshist.get_spacecraft_frame()
 
     print("  Opening response")
     skygrid = SkyGrid(search_config['skygrid_resolution'])
