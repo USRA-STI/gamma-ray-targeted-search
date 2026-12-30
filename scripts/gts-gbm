@@ -140,7 +140,7 @@ def main():
     print("  Opening spacecraft position history")
 
     if "trigdat" in pos_files[0].name:
-        spacecraft_frames = Trigdat.open(pos_files[-1]).poshist()
+        spacecraft_frames = Trigdat.open(pos_files[-1]).poshist
     else:
         if len(pos_files) > 2:
             raise ValueError("Cannot merge >2 GbmPosHist files. Please reduce search range.")
