@@ -164,13 +164,13 @@ def sort_tte(files):
 
     return tte_files, pos_files
 
-def get_data(trigger, time_range, settings, data_directory, protocol='HTTPS'):
+def get_data(trigger, data_range, settings, data_directory, protocol='HTTPS'):
     """Method for downloading data needed by the targeted search for a trigger
 
     Args:
         trigger (str, :class:`Time`): GBM trigger ID string (burst number) for analyzing triggered data OR
                                       a Time() object for analyzing continuous data
-        time_range (List[float]): Start and stop the requested data range in seconds relative to trigger
+        data_range (List[float]): Start and stop the requested data range in seconds relative to trigger
         settings (gts.core.configuration.InstrumentConfiguration): GBM instrument settings
         data_directory (str): Directory for downloaded data. Data will appear in a subfolder formatted as
                               'data/trigger_id' for triggered data and 'data/#########.###' for continuous data.
@@ -184,7 +184,7 @@ def get_data(trigger, time_range, settings, data_directory, protocol='HTTPS'):
 
     if continuous:
         path = f"{data_directory}/{trigger.fermi:.3f}"
-        wildcards = continuous_wildcards(trigger + np.array(time_range) * au.second, settings['detectors'])
+        wildcards = continuous_wildcards(trigger + np.array(data_range) * au.second, settings['detectors'])
         finder_class = ContinuousFinder
     else:
         path = f"{data_directory}/{trigger}"
